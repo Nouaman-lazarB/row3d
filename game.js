@@ -505,15 +505,45 @@ hands.setOptions({
 
 hands.onResults(onResults);
 
-const cameraUtils = new Camera(videoElement, {
-    onFrame: async () => {
-        await hands.send({ image: videoElement });
-    },
-    width: 640,
-    height: 480
-});
+// Mobile-friendly camera setup with front camera
+async function startCamera() {
+    try {
+        // Request camera with front-facing preference for mobile
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: 'user', // Front camera
+                width: { ideal: 640 },
+                height: { ideal: 480 }
+            }
+        });
 
-cameraUtils.start();
+        videoElement.srcObject = stream;
+        await videoElement.play();
+
+        console.log('Camera started successfully');
+
+        // Start MediaPipe processing
+        async function processFrame() {
+            if (videoElement.readyState >= 2) {
+                await hands.send({ image: videoElement });
+            }
+            requestAnimationFrame(processFrame);
+        }
+
+        processFrame();
+
+    } catch (error) {
+        console.error('Camera error:', error);
+        document.getElementById('loading').innerHTML = `
+            <h1 style="color: #ff3333;">📷 Camera Error</h1>
+            <p style="color: #fff;">Please allow camera access and refresh</p>
+            <p style="color: #888; font-size: 14px;">${error.message}</p>
+        `;
+    }
+}
+
+// Start camera when page loads
+startCamera();
 
 // =============================================
 // Animation Loop
